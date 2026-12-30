@@ -1,10 +1,9 @@
 import 'dotenv/config';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { performance } from 'node:perf_hooks';
-import swaggerUi from 'swagger-ui-express';
-import { generateEmbeddings, warmUpEmbeddingModel } from './services/embeddings.ts';
+import { generateEmbeddings } from './services/embeddings.ts';
 import { query } from './db.ts';
-import { generate, generateStream } from './model.ts';
+import { generate } from './model.ts';
 import { swaggerDocument } from './swagger.ts';
 
 const app = express();
@@ -54,7 +53,7 @@ function setCachedAnswer(key: string, answer: string): void {
 
 async function retrieveContext(input: string): Promise<{ context: string; embedMs: number; dbMs: number }> {
   const t0 = performance.now();
-  const embeddings = await generateEmbeddings(input);
+  const embeddings = await generateEmbeddings(input, 'query');
   const t1 = performance.now();
 
   const vector = `[${embeddings.join(',')}]`;
@@ -76,10 +75,38 @@ async function retrieveContext(input: string): Promise<{ context: string; embedM
 
 app.use(express.json());
 
+const SWAGGER_UI_CDN = 'https://unpkg.com/swagger-ui-dist@5.36.0';
+const SWAGGER_UI_HTML = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Solvrex API Docs</title>
+  <link rel="stylesheet" href="${SWAGGER_UI_CDN}/swagger-ui.css" />
+</head>
+<body>
+  <div id="swagger-ui"></div>
+  <script src="${SWAGGER_UI_CDN}/swagger-ui-bundle.js" crossorigin></script>
+  <script src="${SWAGGER_UI_CDN}/swagger-ui-standalone-preset.js" crossorigin></script>
+  <script>
+    window.onload = () => {
+      window.ui = SwaggerUIBundle({
+        url: '/api-docs.json',
+        dom_id: '#swagger-ui',
+        presets: [SwaggerUIBundle.presets.apis, SwaggerUIStandalonePreset],
+        layout: 'StandaloneLayout',
+      });
+    };
+  </script>
+</body>
+</html>`;
+
 app.get('/api-docs.json', (_req: Request, res: Response) => {
   res.json(swaggerDocument);
 });
-app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
+app.get(['/api-docs', '/api-docs/'], (_req: Request, res: Response) => {
+  res.type('html').send(SWAGGER_UI_HTML);
+});
 
 app.get('/', (_req: Request, res: Response) => {
   res.json({ message: 'Server is running' });
@@ -93,7 +120,7 @@ app.post('/embeddings', async (req: Request, res: Response, next: NextFunction) 
     }
 
     const trimmed = input.trim();
-    const embeddings = await generateEmbeddings(trimmed);
+    const embeddings = await generateEmbeddings(trimmed, 'document');
     const vector = `[${embeddings.join(',')}]`;
     const result = await query(
       `INSERT INTO knowledge_chunks (content, source, embedding)
@@ -165,9 +192,4 @@ app.listen(PORT, HOST, (err?: Error) => {
   }
   console.log(`Server listening on http://localhost:${PORT}`);
   console.log(`Swagger docs available at http://localhost:${PORT}/api-docs`);
-
-  // Warm up local embedding model without blocking server startup
-  warmUpEmbeddingModel().catch((err) => {
-    console.warn('Embedding model warm-up skipped:', err?.message ?? err);
-  });
 });

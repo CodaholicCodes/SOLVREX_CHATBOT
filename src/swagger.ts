@@ -4,7 +4,7 @@ export const swaggerDocument = {
     title: 'Solvrex API',
     version: '1.0.0',
     description:
-      'API for storing knowledge base embeddings (Ollama + pgvector) and answering visitor queries via Sarvam AI.',
+      'API for storing knowledge base embeddings (Sarvam embeddinggemma-2 + pgvector) and answering visitor queries via Sarvam AI.',
   },
   servers: [
     {
@@ -44,7 +44,7 @@ export const swaggerDocument = {
         tags: ['Embeddings'],
         summary: 'Generate and store embeddings',
         description:
-          'Generates an embedding vector for the input text using Ollama (nomic-embed-text) and stores it in PostgreSQL (knowledge_chunks). Clears the cached query responses.',
+          'Generates a 768-dimension embedding vector for the input text using Sarvam AI (embeddinggemma-2) and stores it in PostgreSQL (knowledge_chunks). Clears the cached query responses.',
         requestBody: {
           required: true,
           content: {

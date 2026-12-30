@@ -65,20 +65,3 @@ export const generate = async (question: string, context: string): Promise<strin
 
   return cleanModelOutput(response.choices[0]?.message?.content ?? '');
 };
-
-export const generateStream = async (
-  question: string,
-  context: string,
-  abortSignal?: AbortSignal
-) => {
-  return getClient().chat.completions(
-    {
-      model: CHAT_MODEL,
-      messages: buildMessages(question, context),
-      max_tokens: MAX_TOKENS,
-      temperature: TEMPERATURE,
-      stream: true,
-    },
-    abortSignal ? { abortSignal } : undefined
-  );
-};
