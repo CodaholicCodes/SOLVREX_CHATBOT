@@ -1,0 +1,8 @@
+{
+  "name": "solvrex-chatbot",
+  "deploy": {
+    "install": "npm ci",
+    "build": "npx @aws-amplifygen3/adapter-nodejs build --entrypoint dist/server.js",
+    "output_directory": ".amplify"
+  }
+}

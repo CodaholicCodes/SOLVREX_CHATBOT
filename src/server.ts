@@ -9,6 +9,7 @@ import { swaggerDocument } from './swagger.ts';
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3002;
+const HOST = process.env.HOST || '0.0.0.0';
 const TOP_K = 3;
 const MAX_CONTEXT_CHARS = 4000;
 const MAX_RESPONSE_CACHE_SIZE = 200;
@@ -157,9 +158,9 @@ app.use((_req: Request, res: Response) => {
 
 
 
-app.listen(PORT, (err?: Error) => {
+app.listen(PORT, HOST, (err?: Error) => {
   if (err) {
-    console.error(`Failed to start server on port ${PORT}:`, err.message);
+    console.error(`Failed to start server on ${HOST}:${PORT}:`, err.message);
     process.exit(1);
   }
   console.log(`Server listening on http://localhost:${PORT}`);
